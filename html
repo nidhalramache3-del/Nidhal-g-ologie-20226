@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GeoGravity Pro - Interactive Gravity Methods Calculator</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Sans+Arabic:wght@400;500;600;700&family=Noto+Sans:wght@400;500;600;700&display=swap');
+        
+        :root {
+            --primary: #0f172a;
+            --secondary: #1e293b;
+            --accent: #3b82f6;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Inter', 'Noto Sans', 'Noto Sans Arabic', sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            min-height: 100vh;
+            color: #e2e8f0;
+        }
+        
+        /* RTL Support */
+        [dir="rtl"] {
+            font-family: 'Noto Sans Arabic', 'Inter', sans-serif;
+        }
+        
+        .glass-panel {
+            background: rgba(30, 41, 59, 0.7);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 16px;
+        }
+        
+        .nav-tab {
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .nav-tab::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.1), transparent);
+            transform: translateX(-100%);
+            transition: transform 0.5s;
+        }
+        
+        .nav-tab:hover::before {
+            transform: translateX(100%);
+        }
+        
+        .nav-tab.active {
+            background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+            box-shadow: 0 4px 15px rgba(59, 130, 246, 0.4);
+        }
+        
+        .input-group {
+            position: relative;
+            margin-bottom: 1.5rem;
+        }
+        
+        .input-field {
+            width: 100%;
+            padding: 12px 16px;
+            background: rgba(15, 23, 42, 0.6);
+            border: 2px solid rgba(148, 163, 184, 0.2);
+            border-radius: 12px;
+            color: #f1f5f9;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+        }
+        
+        .input-field:focus {
+            outline: none;
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+        }
+        
+        .input-label {
+            position: absolute;
+            top: -10px;
+            left: 12px;
+            background: #1e293b;
+            padding: 0 8px;
+            font-size: 0.875rem;
+            color: #94a3b8;
+            font-weight: 500;
+        }
+        
+        [dir="rtl"] .input-label {
+            left: auto;
+            right: 12px;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+            color: white;
+            padding: 12px 32px;
+            border-radius: 12px;
+            border: none;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(59, 130, 246, 0.3);
+        }
+        
+        .result-card {
+            background: linear-gradient(135deg, rgba(16, 185, 129, 0.1) 0%, rgba(5, 150, 105, 0.1) 100%);
+            border: 1px solid rgba(16, 185, 129, 0.3);
+            border-radius: 16px;
+            padding: 24px;
+            margin-top: 20px;
+            display: none;
+            animation: slideUp 0.5s ease;
+        }
+        
+        .result-card.show {
+            display: block;
+        }
+        
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .formula-box {
+            background: rgba(59, 130, 246, 0.1);
+            border-left: 4px solid #3b82f6;
+            padding: 20px;
+            border-radius: 0 12px 12px 0;
+            font-family: 'Courier New', monospace;
+            margin: 20px 0;
+            overflow-x: auto;
+        }
+        
+        [dir="rtl"] .formula-box {
+            border-left: none;
+            border-right: 4px solid #3b82f6;
+            border-radius: 12px 0 0 12px;
+        }
+        
+        .chart-container {
+            background: rgba(15, 23, 42, 0.8);
+            border-radius: 16px;
+            padding: 20px;
+            margin: 20px 0;
+        }
+        
+        .language-selector {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 1000;
+        }
+        
+        [dir="rtl"] .language-selector {
+            right: auto;
+            left: 20px;
+        }
+        
+        .lang-btn {
+            background: rgba(30, 41, 59, 0.9);
+            border: 1px solid rgba(148, 163, 184, 0.3);
+            color: #e2e8f0;
+            padding: 8px 16px;
+            margin: 0 4px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .lang-btn:hover, .lang-btn.active {
+            background: #3b82f6;
+            border-color: #3b82f6;
+        }
+        
+        .simulation-container {
+            position: relative;
+            height: 400px;
+            background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
+            border-radius: 16px;
+            overflow: hidden;
+            margin: 20px 0;
+        }
+        
+        .depth-slider {
+            -webkit-appearance: none;
+            width: 100%;
+            height: 8px;
+            border-radius: 4px;
+            background: linear-gradient(90deg, #3b82f6, #10b981);
+            outline: none;
+        }
+        
+        .depth-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: #fff;
+            cursor: pointer;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.3);
+        }
+        
+        .info-tooltip {
+            position: relative;
+            display: inline-block;
+            cursor: help;
+        }
+        
+        .info-tooltip:hover::after {
+            content: attr(data-info);
+            position: absolute;
+            bottom: 125%;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #1e293b;
+            color: #e2e8f0;
+            padding: 12px;
+            border-radius: 8px;
+            width: 250px;
+            font-size: 0.875rem;
+            z-index: 100;
+            border: 1px solid rgba(148, 163, 184, 0.2);
+        }
+        
+        .grid-2 {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 24px;
+        }
+        
+        .tab-content {
+            display: none;
+            animation: fadeIn 0.5s ease;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        
+        .reference-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+        }
+        
+        .reference-table th, .reference-table td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+        }
+        
+        [dir="rtl"] .reference-table th, 
+        [dir="rtl"] .reference-table td {
+            text-align: right;
+        }
+        
+        .reference-table th {
+            background: rgba(59, 130, 246, 0.1);
+            color: #3b82f6;
+            font-weight: 600;
+        }
+        
+        .reference-table tr:hover {
+            background: rgba(255, 255, 255, 0.05);
+        }
+        
+        .unit-badge {
+            background: rgba(59, 130, 246, 0.2);
+            color: #60a5fa;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.875rem;
+            font-weight: 600;
+        }
+        
+        @media (max-width: 768px) {
+            .nav-tabs {
+                flex-direction: column;
+            }
+            .language-selector {
+                position: relative;
+                top: auto;
+                right: auto;
+                margin: 20px;
+                text-align: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Language Selector -->
+    <div class="language-selector">
+        <button class="lang-btn active" onclick="setLanguage('en')">EN</button>
+        <button class="lang-btn" onclick="setLanguage('ar')">AR</button>
+        <button class="lang-btn" onclick="setLanguage('fr')">FR</button>
+    </div>
+
+    <div class="container mx-auto px-4 py-8 max-w-7xl">
+        <!-- Header -->
+        <header class="text-center mb-12 pt-16">
+            <h1 class="text-5xl font-bold mb-4 bg-gradient-to-r from-blue-400 to-emerald-400 bg-clip-text text-transparent">
+                <span data-key="title">GeoGravity Pro</span>
+            </h1>
+            <p class="text-xl text-slate-400" data-key="subtitle">Interactive Gravity Methods Calculator & Simulator</p>
+        </header>
+
+        <!-- Navigation -->
+        <nav class="flex flex-wrap justify-center gap-3 mb-8 nav-tabs">
+            <button class="nav-tab active px-6 py-3 rounded-xl font-semibold" onclick="showTab('bouguer')" data-key="nav_bouguer">
+                <i class="fas fa-mountain mr-2"></i>Bouguer Correction
+            </button>
+            <button class="nav-tab px-6 py-3 rounded-xl font-semibold" onclick="showTab('igrf')" data-key="nav_igrf">
+                <i class="fas fa-globe mr-2"></i>IGF Calculator
+            </button>
+            <button class="nav-tab px-6 py-3 rounded-xl font-semibold" onclick="showTab('sphere')" data-key="nav_sphere">
+                <i class="fas fa-circle mr-2"></i>Buried Sphere
+            </button>
+            <button class="nav-tab px-6 py-3 rounded-xl font-semibold" onclick="showTab('cylinder')" data-key="nav_cylinder">
+                <i class="fas fa-database mr-2"></i>Cylinder
+            </button>
+            <button class="nav-tab px-6 py-3 rounded-xl font-semibold" onclick="showTab('fault')" data-key="nav_fault">
+                <i class="fas fa-layer-group mr-2"></i>Fault Model
+            </button>
+            <button class="nav-tab px-6 py-3 rounded-xl font-semibold" onclick="showTab('isostasy')" data-key="nav_isostasy">
+                <i class="fas fa-balance-scale mr-2"></i>Isostasy
+            </button>
+            <button class="nav-tab px-6 py-3 rounded-xl font-semibold" onclick="showTab('references')" data-key="nav_refs">
+                <i class="fas fa-book mr-2"></i>References
+            </button>
+        </nav>
+
+        <!-- BOUGUER CORRECTION TAB -->
+        <div id="bouguer" class="tab-content active">
+            <div class="glass-panel p-8">
+                <h2 class="text-3xl font-bold mb-6 text-blue-400" data-key="bouguer_title">Complete Bouguer Correction</h2>
+                
+                <div class="formula-box">
+                    g<sub>Bouguer</sub> = g<sub>obs</sub> + 0.3086h - 0.0419ρh + T.C. - γ<sub>0</sub>
+                </div>
+
+                <div class="grid-2">
+                    <div>
+                        <h3 class="text-xl font-semibold mb-4 text-emerald-400" data-key="input_params">Input Parameters</h3>
+                        
+                        <div class="input-group">
+                            <label class="input-label" data-key="observed_g">Observed Gravity</label>
+                            <div class="flex items-center">
+                                <input type="number" id="g_obs" class="input-field" placeholder="980000">
+                                <span class="unit-badge ml-2">mGal</span>
+                            </div>
+                        </div>
+
+                        <div class="input-group">
+                            <label class="input-label" data-key="elevation">Elevation</label>
+                            <div class="flex items-center">
+                                <input type="number" id="elevation" class="input-field" placeholder="100">
+                                <span class="unit-badge ml-2">m</span>
+                            </div>
+                        </div>
+
+                        <div class="input-group">
+                            <label class="input-label" data-key="density">Rock Density</label>
+                            <div class="flex items-center">
+                                <input type="number" id="density" step="0.01" class="input-field" placeholder="2.67">
+                                <span class="unit-badge ml-2">g/cm³</span>
+                            </div>
+                        </div>
+
+                        <div class="input-group">
+                            <label class="input-label" data-key="latitude">Latitude</label>
+                            <div class="flex items-center">
+                                <input type="number" id="latitude" step="0.0001" class="input-field" placeholder="35.6892">
+                                <span class="unit-badge ml-2">°</span>
+                            </div>
+                        </div>
+
+                        <div class="input-group">
+                            <label class="input-label" data-key="terrain">Terrain Correction (optional)</label>
+                            <div class="flex items-center">
+                                <input type="number" id="terrain_corr" class="input-field" placeholder="0" value="0">
+                                <span class="unit-badge ml-2">mGal</span>
+                            </div>
+                        </div>
+
+                        <button class="btn-primary w-full mt-4" onclick="calculateBouguer()" data-key="calculate">
+                            <i class="fas fa-calculator mr-2"></i>Calculate
+                        </button>
+                    </div>
+
+                    <div>
+                        <h3 class="text-xl font-semibold mb-4 text-emerald-400" data-key="corrections">Correction Breakdown</h3>
+                        
+                        <div id="correction-details" class="space-y-4">
+                            <div class="glass-panel p-4 flex justify-between items-center">
+                                <span data-key="free_air">Free-Air Correction</span>
+                                <span id="free_air_val" class="text-blue-400 font-bold">0 mGal</span>
+                            </div>
+                            <div class="glass-panel p-4 flex justify-between items-center">
+                                <span data-key="plateau">Plateau Correction</span>
+                                <span id="plateau_val" class="text-blue-400 font-bold">0 mGal</span>
+                            </div>
+                            <div class="glass-panel p-4 flex justify-between items-center">
+                                <span data-key="theoretical_g">Theoretical Gravity (IGF)</span>
+                                <span id="theoretical_val" class="text-blue-400 font-bold">0 mGal</span>
+                            </div>
+                        </div>
+
+                        <div id="bouguer-result" class="result-card">
+                            <div class="text-sm text-emerald-300 mb-2" data-key="bouguer_anomaly">Bouguer Anomaly</div>
+                            <div id="bouguer_val" class="text-4xl font-bold text-emerald-400">0 mGal</div>
+                        </div>
+
+                        <div class="mt-6 p-4 bg-blue-900/20 rounded-xl border border-blue-500/30">
+                            <h4 class="font-semibold text-blue-300 mb-2"><i class="fas fa-info-circle mr-2"></i><span data-key="note">Note</span></h4>
+                            <p class="text-sm text-slate-300" data-key="bouguer_note">
+                                Positive anomaly indicates excess mass (dense body). 
+                                Negative anomaly indicates mass deficit (cavity/light material).
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- IGF CALCULATOR TAB -->
+        <div id="igrf" class="tab-content">
+            <div class="glass-panel p-8">
+                <h2 class="text-3xl font-bold mb-6 text-blue-400" data-key="igrf_title">International Gravity Formula (1980)</h2>
+                
+                <div class="formula-box">
+                    g = 9.780327 × (1 + 0.0053024sin²φ - 0.0000058sin²2φ) m/s²
+                </div>
+
+                <div class="grid-2">
+                    <div>
+                        <div class="input-group">
+                            <label class="input-label" data-key="latitude">Latitude (φ)</label>
+                            <input type="range" id="lat_slider" min="-90" max="90" step="0.1" value="45" class="depth-slider mb-4" oninput="updateIGF()">
+                            <input type="number" id="lat_input" value="45" class="input-field text-center text-2xl" oninput="syncSlider()">
+                        </div>
+
+                        <button class="btn-primary w-full mt-4" onclick="calculateIGF()" data-key="calculate">
+                            Calculate Gravity
+                        </button>
+
+                        <div class="mt-6">
+                            <h4 class="font-semibold mb-3 text-emerald-400" data-key="quick_refs">Quick References</h4>
+                            <div class="grid grid-cols-2 gap-3">
+                                <button onclick="setLat(0)" class="p-3 bg-slate-800 rounded-lg hover:bg-slate-700 transition">Equator (0°)</button>
+                                <button onclick="setLat(45)" class="p-3 bg-slate-800 rounded-lg hover:bg-slate-700 transition">45°</button>
+                                <button onclick="setLat(90)" class="p-3 bg-slate-800 rounded-lg hover:bg-slate-700 transition">North Pole (90°)</button>
+                                <button onclick="setLat(-90)" class="p-3 bg-slate-800 rounded-lg hover:bg-slate-700 transition">South Pole (-90°)</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div>
+                        <div id="igrf-result" class="result-card show">
+                            <div class="text-sm text-emerald-300 mb-2" data-key="theoretical_g">Theoretical Gravity</div>
+                            <div id="igrf_val" class="text-4xl font-bold text-emerald-400">9.8062 m/s²</div>
+                            <div id="igrf_mgal" class="text-xl text-emerald-300 mt-2">980620 mGal</div>
+                        </div>
+
+                        <div class="chart-container mt-6">
+                            <div id="igrf-chart"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- BURIED SPHERE TAB -->
+        <div id="sphere" class="tab-content">
+            <div class="glass-panel p-8">
+                <h2 class="text-3xl font-bold mb-6 text-blue-400" data-key="sphere_title">Buried Sphere Model</h2>
+    
